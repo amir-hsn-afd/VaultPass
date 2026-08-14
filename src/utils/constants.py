@@ -27,3 +27,9 @@ LOGIN_WINDOW_HEIGHT = 520
 
 MAIN_WINDOW_WIDTH = 900
 MAIN_WINDOW_HEIGHT = 650
+
+# =========================
+# |       services        |
+# =========================
+
+KDF_ITERATIONS = 1_000_000

@@ -8,7 +8,7 @@ __pycache__/
 venv
 
 # Database
-database/*.db
+data/*.db
 
 # IDE
 .vscode/

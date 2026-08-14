@@ -21,10 +21,11 @@ CREATE TABLE IF NOT EXISTS Account (
     updated_at TEXT NOT NULL
 );
 
-CREATE TABLE IF NOT EXISTS Security (
+CREATE TABLE IF NOT EXISTS security (
     id INTEGER PRIMARY KEY,
-    password_hash TEXT NOT NULL,
-    salt TEXT NOT NULL,
-    created_at TEXT NOT NULL
+    password_hash BLOB NOT NULL,
+    password_salt BLOB NOT NULL,
+    encryption_salt BLOB NOT NULL,
+    created_at TIMESTAMP NOT NULL
 );
 """
