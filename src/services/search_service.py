@@ -40,3 +40,16 @@ class SearchService:
                     break
 
         return results
+
+
+    def _handle_search(self, event=None):
+        query = self.search_entry.get()
+
+        accounts = self.application.vault.get_accounts()
+
+        results = SearchService.search(
+            accounts,
+            query,
+        )
+
+        self._display_accounts(results)

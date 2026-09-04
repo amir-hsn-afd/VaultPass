@@ -1,10 +1,18 @@
 from getpass import getpass
 from datetime import datetime
 
+
 from src.database.database_manager import DatabaseManager
 from src.services.authentication_service import AuthenticationService
 from src.services.encryption_service import EncryptionService
 from src.models.security import Security
+from src.services.settings_manager import SettingsManager
+from src.services.vault_service import VaultService
+from src.ui.app import VaultPassApp
+from src.ui.first_run_window import FirstRunWindow
+from src.ui.login_window import LoginWindow
+from src.ui.main_window import MainWindow
+from src.services.clipboard_service import ClipboardService
 
 
 class Application:
@@ -16,30 +24,36 @@ class Application:
     def __init__(self):
         self.database = DatabaseManager()
         self.authentication = AuthenticationService()
+
+        settings_path = self.database.data_dir / "settings.json"
+        self.settings = SettingsManager(settings_path)
+
         self.encryption = None
+        self.vault = None
+        self.clipboard = None
 
 
     def run(self):
+        self.ui = VaultPassApp(self)
+        
+        self.clipboard = ClipboardService(self.ui)
+
         security = self.database.get_security()
 
         if security is None:
-            self._first_run()
+            self.ui.show_frame(FirstRunWindow)
         else:
-            self._login(security)
+            self.ui.show_frame(LoginWindow)
+
+        self.ui.mainloop()
 
 
-    def _first_run(self):
-        print("Vault is not initialized.")
-        print("VaultPass first run")
-        print("Create your master password.")
-
-        password = getpass("Enter password: ")
-
+    def create_vault(self, password: str) -> None:
         password_salt = self.authentication.generate_salt()
 
         password_hash = self.authentication.hash_password(
-        password,
-        password_salt,
+            password,
+            password_salt,
         )
 
         encryption_salt = EncryptionService.generate_salt()
@@ -53,13 +67,30 @@ class Application:
 
         self.database.create_security(security)
 
-        print("Vault initialized successfully.")
+        key = EncryptionService.derive_key(
+            password,
+            encryption_salt,
+        )
+
+        self.encryption = EncryptionService(key)
+
+        self.vault = VaultService(
+            database=self.database,
+            encryption=self.encryption,
+        )
+
+        self.ui.show_frame(MainWindow)
 
 
-    def _login(self, security):
-        print('vault is initialize.')
+    def login(self, password: str) -> bool:
+        """
+        Authenticate the user and unlock the vault.
+        """
 
-        password = getpass('Enter password: ')
+        security = self.database.get_security()
+
+        if security is None:
+            return False
 
         is_valid = self.authentication.verify_password(
             password,
@@ -67,17 +98,20 @@ class Application:
             security.password_salt,
         )
 
-        if is_valid:
-            print('login is successful')
+        if not is_valid:
+            return False
 
-            key = EncryptionService.derive_key(
-                password,
-                security.encryption_salt,
-            )
+        key = EncryptionService.derive_key(
+            password,
+            security.encryption_salt,
+        )
 
-            self.encryption = EncryptionService(key)
+        self.encryption = EncryptionService(key)
 
-            print("Vault unlocked.")
-        else:
-            print("Invalid master password.")
+        self.vault = VaultService(
+            database=self.database,
+            encryption=self.encryption,
+        )
+
+        return True
 

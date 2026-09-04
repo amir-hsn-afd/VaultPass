@@ -95,7 +95,7 @@ class VaultService:
             email=account.email,
             password=decrypted_password,
             website_url=account.website_url,
-            category=account.website_url,
+            category=account.category,
             notes=account.notes,
             favorite=account.favorite,
             archived=account.archived,
